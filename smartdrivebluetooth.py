@@ -1,15 +1,9 @@
 import re
-import time
-import serial
-import sys
 from PyQt5.QtCore import QObject, QProcess, pyqtSignal, pyqtSlot
-from PyQt5.QtWidgets import QFileDialog
 
+import ble_tool
 import resource
 
-import os
-exe = '/Bluegiga/BleUpdate/bleupdate-cli.exe'
-exePath = os.environ['SYSTEMDRIVE'] + exe
 
 def processErrorToString(e):
     if e == 0:
@@ -44,6 +38,7 @@ class SmartDriveBluetooth(QObject):
     def __init__(self, fwFileName=None):
         super().__init__()
         self.isProgramming = False
+        self.updater = ble_tool.find_updater()
         self.fwFileName = None
         self.serial = None
         self.licenseKey = None
@@ -74,22 +69,14 @@ class SmartDriveBluetooth(QObject):
         self.fwFileName = fwFileName
 
     def processError(self, error):
-        global exePath
-        self.failed.emit('Could not execute ' + exePath + ' - ' + processErrorToString(error))
-        if error == 0:
-            fname, _ = QFileDialog.getOpenFileName(
-                None,
-                'Select SmartDrive BLE Update CLI Executable',
-                'C:\Bluegiga\BleUpdate',
-                'bleupdate-cli.exe (bleupdate-cli.exe)',
-                options=QFileDialog.Options()
-            )
-            if fname is not None and len(fname) > 0:
-                exePath = fname
+        self.failed.emit('Could not execute {} - {}'.format(self.updater, processErrorToString(error)))
 
     @pyqtSlot()
     def start(self):
         '''Determines if there is a valid cc-debugger attached to the system'''
+        if not self.fwFileName or not self.updater or not self.updater.is_file():
+            self.failed.emit('Select a BLE .fw file with Ctrl+B to set up the BLE updater, then retry.')
+            return
         self.firmwarePercent = 0
         self.status.emit(0, '')
         self.resetDeviceInfo()
@@ -104,7 +91,7 @@ class SmartDriveBluetooth(QObject):
         self.listProcess.finished.connect(self.onListFinished)
         self.stopSignal.connect(self.listProcess.kill)
 
-        program = resource.path(exePath)
+        program = str(self.updater)
         args = [
             "list"
         ]
@@ -167,7 +154,7 @@ class SmartDriveBluetooth(QObject):
         self.getProcess.finished.connect(self.onGetFinished)
         self.stopSignal.connect(self.getProcess.kill)
 
-        program = resource.path(exePath)
+        program = str(self.updater)
         args = [
             "get"
         ]
@@ -231,7 +218,7 @@ class SmartDriveBluetooth(QObject):
         self.firmwareProcess.finished.connect(self.onFirmwareFinished)
         self.stopSignal.connect(self.firmwareProcess.kill)
 
-        program = resource.path(exePath)
+        program = str(self.updater)
         args = [
             "update",
             resource.path(self.fwFileName),

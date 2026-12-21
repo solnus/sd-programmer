@@ -3,6 +3,9 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+# Keep the proprietary BLE runtime out of the public fork.
+/exes/BleUpdate/
+
 # C extensions
 *.so
 

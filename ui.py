@@ -7,6 +7,7 @@ import resource
 import pages
 from pager import Pager
 from smartdrive import SmartDrive
+from ble_setup import choose_updater
 from smartdrivebluetooth import SmartDriveBluetooth
 
 from action import\
@@ -47,7 +48,7 @@ class Programmer(QMainWindow):
         openAction.triggered.connect(self.onOpenFirmwareFile)
 
         openBleAction = Action(resource.path('icons/toolbar/open.png'), 'Select BLE Firmware', self)
-        openBleAction.setStatusTip('Open BLE Project File.')
+        openBleAction.setStatusTip('Open prebuilt BLE firmware (.fw).')
         openBleAction.setShortcut('Ctrl+B')
         openBleAction.triggered.connect(self.onOpenBLEProject)
 
@@ -141,7 +142,7 @@ class Programmer(QMainWindow):
         self.timer.timeout.connect(self.onOpenFirmwareFile)
         self.timer.start(500)
 
-        # force the user to select project.bgproj file
+        # Ask for the prebuilt BLE .fw after the MCU picker.
         self.timer2 = QTimer()
         self.timer2.setSingleShot(True)
         self.timer2.setInterval(500)
@@ -222,6 +223,8 @@ class Programmer(QMainWindow):
             self.crcLabel.setText('<b><i>{}</i></b>'.format(self.smartDrive.crc))
 
     def onOpenBLEProject(self):
+        if self.smartDriveBluetooth.isProgramming:
+            return
         fname, _ = QFileDialog.getOpenFileName(
             self,
             'Select SmartDrive BLE Firmware File',
@@ -230,7 +233,14 @@ class Programmer(QMainWindow):
             options=QFileDialog.Options()
         )
         if fname is not None and len(fname) > 0:
+            updater = choose_updater(self)
+            if not updater:
+                self.bleFileName = None
+                self.smartDriveBluetooth.fwFileName = None
+                self.bleLabel.setText('No firmware selected')
+                return
             self.bleFileName = fname
+            self.smartDriveBluetooth.updater = updater
             self.smartDriveBluetooth.onFirmwareFileSelected(self.bleFileName)
             self.bleLabel.setText('<b><i>{}</i></b>'.format(self.bleFileName))
 
@@ -273,10 +283,15 @@ It allows the user to select the serial port on which they've connected the Smar
 
     def showBLEInfo(self):
         msg = '''
-To program the SmartDrive bluetooth chip you must have BLE SW Update tool installed. Once it is installed, you will need to tell the tool where 'bgbuild.exe' is located on your system. To do this, press the 'BGBuild' menu button in the TOP LEFT of the BLE SW Update Tool and press 'Select manually...' - the bgbuild.exe should be in the folder 'C:\\Bluegiga\\ble-1.5.0-137\\bin'
+Select a prebuilt SmartDrive .fw file with Ctrl+B. The BLE step uses the CC Debugger and its Windows driver. It reads the module information and then writes the selected firmware automatically.
+
+The programmer uses an installed BLE SW Update Tool when available. Otherwise it downloads the Silicon Labs SDK and extracts just the updater. If sign-in is required, save the installer in your browser and select it when prompted.
+
+BLE updater
+{}
         '''
         QMessageBox.information(
-            self, 'BLE Programming Info', msg.replace('\n', '<br>'),
+            self, 'BLE Programming Info', msg.format(self.smartDriveBluetooth.updater or 'Set up when you select a .fw file'),
             QMessageBox.Ok, QMessageBox.Ok)
 
     # window functions
