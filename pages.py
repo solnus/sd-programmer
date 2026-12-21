@@ -62,7 +62,11 @@ class StartPage(BasePage):
         self.pixMap = QtGui.QPixmap(resource.path('images/cable.jpg'))
 
         title = QLabel("Welcome to SmartDrive MX2+ Programming")
-        cableLabel = QLabel("Plug in the programming cables to the SmartDrive as shown below.\nMake sure the SmartDrive is OFF.\nRefer to the 'Help' menu for BLE setup instructions.")
+        cableLabel = QLabel(
+            "Keep the SmartDrive OFF. Select its serial port above (Ctrl+R to refresh).\n"
+            "The photo shows FTDI. For Adafruit 954 use black GND, green TX and white RX. "
+            "Leave red (+5 V) disconnected.\n"
+            "Next starts the bootloader step and can erase MCU flash. See Help for BLE setup.")
         cableLabel.setWordWrap(True)
         self.labels = [title, cableLabel]
 

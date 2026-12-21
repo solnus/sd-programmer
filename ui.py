@@ -1,9 +1,6 @@
-import glob
-import sys
-import serial
-import serial.tools.list_ports
+from serial_ports import SerialPortSelector
 from PyQt5 import QtGui
-from PyQt5.QtWidgets import (QWidget, QPushButton, QLabel, QComboBox, QApplication, QMainWindow, QStyleFactory, QDesktopWidget, QMessageBox, QErrorMessage, QFileDialog, QSplitter, QScrollArea)
+from PyQt5.QtWidgets import (QWidget, QPushButton, QLabel, QApplication, QMainWindow, QStyleFactory, QDesktopWidget, QMessageBox, QErrorMessage, QFileDialog, QSplitter, QScrollArea)
 from PyQt5.QtCore import QFileInfo, QFile, QProcess, QTimer, QBasicTimer, Qt, QObject, QRunnable, QThread, QThreadPool, pyqtSignal
 
 import resource
@@ -15,43 +12,11 @@ from smartdrivebluetooth import SmartDriveBluetooth
 from action import\
     Action
 
-def listSerialPorts():
-    """ Lists serial port names
-
-        :raises EnvironmentError:
-            On unsupported or unknown platforms
-        :returns:
-            A list of the serial ports available on the system
-    """
-    portDesc = ''
-    if sys.platform.startswith('win'):
-        portDesc = 'USB Serial Port'
-    elif sys.platform.startswith('linux') or sys.platform.startswith('cygwin'):
-        portDesc = 'TTL232R-3V3'
-    elif sys.platform.startswith('darwin'):
-        portDesc = 'TTL232R-3V3'
-    else:
-        raise EnvironmentError('Unsupported platform')
-
-    ports = list(serial.tools.list_ports.comports())
-    result = []
-    for p in ports:
-        if portDesc in p.description:
-            try:
-                s = serial.Serial(p.device)
-                s.close()
-                result.append(p.device)
-            except (OSError, serial.SerialException) as inst:
-                print(inst)
-                pass
-
-    return result
 
 class Programmer(QMainWindow):
     def __init__(self):
         super().__init__()
 
-        self.port = None
         self.sdthread = None
         self.sdbtthread = None
         self.smartDrive = None
@@ -75,7 +40,6 @@ class Programmer(QMainWindow):
         refreshAction = Action(resource.path('icons/toolbar/refresh.png'), 'Refresh Serial Ports', self)
         refreshAction.setShortcut('Ctrl+R')
         refreshAction.setStatusTip('Refresh Serial Port List')
-        refreshAction.triggered.connect(self.refreshPorts)
 
         openAction = Action(resource.path('icons/toolbar/open.png'), 'Select MX2+ Firmware', self)
         openAction.setStatusTip('Open MX2+ OTA File.')
@@ -101,9 +65,8 @@ class Programmer(QMainWindow):
 
         # Create the widgets for the program (embeddable in the
         # toolbar or elsewhere)
-        self.port_selector = QComboBox(self)
-        self.refreshPorts()
-        self.port_selector.activated[str].connect(self.changePort)
+        self.port_selector = SerialPortSelector(self)
+        refreshAction.triggered.connect(self.port_selector.refresh)
 
         # Set up the Menus for the program
         self.menubar_init()
@@ -189,7 +152,7 @@ class Programmer(QMainWindow):
         # manage the smartdrive thread
         self.sdthread = QThread()
         # create the smartdrive
-        self.smartDrive = SmartDrive(self.port)
+        self.smartDrive = SmartDrive(self.port_selector.device)
         # move the smartdrive to the thread
         self.smartDrive.moveToThread(self.sdthread)
 
@@ -201,7 +164,7 @@ class Programmer(QMainWindow):
         self.smartDriveBluetooth.moveToThread(self.sdbtthread)
 
         # wire up all the events
-        self.port_selector.currentIndexChanged[str].connect(self.smartDrive.onPortSelected)
+        self.port_selector.deviceChanged.connect(self.smartDrive.onPortSelected)
 
         self.smartDrive.invalidFirmware.connect(self.onInvalidFirmwareFile)
 
@@ -237,24 +200,6 @@ class Programmer(QMainWindow):
         self.sdthread.start()
         # start the SDBT thread
         self.sdbtthread.start()
-
-    # Functions for serial port control
-    def refreshPorts(self):
-        self.serial_ports = listSerialPorts()
-        self.port_selector.clear()
-        self.port_selector.addItems(self.serial_ports)
-        if self.port is None and len(self.serial_ports):
-            self.port = self.serial_ports[0]
-        if self.port is not None and len(self.serial_ports):
-            self.port_selector.setCurrentIndex(
-                self.serial_ports.index(self.port)
-            )
-        else:
-            self.port_selector.setCurrentIndex(-1)
-
-    def changePort(self, newPort):
-        if newPort != self.port:
-            self.port = newPort
 
     # functions for selecting the MX2+ firmware file
     def onInvalidFirmwareFile(self, err):

@@ -188,7 +188,8 @@ class SmartDrive(QObject):
         # TODO: regex here to determine status and percent
         m = re.split(r'Sector \d: (\.+)', self.lpc21ispOutput, re.M)
         if len(m) > 1:
-            percent = len(''.join(m[1:-1]).replace('\n','')) / self.totalLPC21ISPLength * 100
+            dots = len(''.join(m[1:-1]).replace('\n', ''))
+            percent = min(100, 100 * dots // self.totalLPC21ISPLength)
         else:
             percent = 0
         status = m[0].split('\n')[-1]
@@ -262,7 +263,7 @@ class SmartDrive(QObject):
             fwData = self.fw[i:(i+length)]
             p = Packet(Packet.ota, Packet.smartDrive, fwData)
             port.write(p.data)
-            self.firmwareStatus.emit(100 * i/size, 'Sending MX2+ Firmware')
+            self.firmwareStatus.emit(100 * i // size, 'Sending MX2+ Firmware')
             time.sleep(self.transmitDelay)
 
         if not self.isProgramming:
