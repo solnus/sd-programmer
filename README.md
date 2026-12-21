@@ -22,17 +22,19 @@ The launcher creates a local `.venv` and installs PyQt5 and pyserial when missin
 
 Select a prebuilt SmartDrive **`.fw`** in the startup picker or with **Ctrl+B**. The [setup code](ble_tool.py) checks for `C:\Bluegiga\BleUpdate\bleupdate-cli.exe` first, then the per-user copy. Skipping the BLE picker avoids downloading the radio tools.
 
-If needed, the programmer downloads the [Silicon Labs Bluegiga SDK 1.5.0-137 installer](https://www.silabs.com/documents/login/software/Bluegiga-ble-1.5.0-137.exe) and [innoextract 1.9](https://github.com/dscharrer/innoextract/releases/tag/1.9). It checks both SHA-256 hashes before extracting the BLE SW Update Tool 1.3.8 command-line runtime to `%LOCALAPPDATA%\sd-programmer\BleUpdate-1.3.8`. It checks the CLI version before saving the runtime. The SDK, BGBuild and the standalone GUI are unnecessary for a prebuilt firmware file.
+When the updater is missing, setup looks for `Bluegiga-ble-1.5.0-137.exe` in your Windows Downloads folder and in `\Downloads` on the programmer’s drive. Browser copies such as `Bluegiga-ble-1.5.0-137 (1).exe` work too.
 
-**If Silicon Labs requires sign-in**, use the browser link in the prompt, save the installer and select the downloaded file. You can also choose an existing `bleupdate-cli.exe` there. **Help → BLE Programmer Info** shows the active path. The [TI CC Debugger](https://www.ti.com/tool/CC-DEBUGGER) and its Windows driver are separate hardware requirements.
+If setup cannot find a verified copy, it opens the [Silicon Labs SDK download](https://www.silabs.com/documents/login/software/Bluegiga-ble-1.5.0-137.exe) in your default browser. Complete any browser prompts. Setup continues automatically when the installer finishes downloading. Use **Choose file** if you saved it elsewhere or want to select an installed `bleupdate-cli.exe`.
 
-To prepare the updater without opening the wizard or talking to a device, run `python ble_tool.py`. If you already downloaded the SDK, supply the path directly.
+Setup downloads [innoextract 1.9](https://github.com/dscharrer/innoextract/releases/tag/1.9) and verifies both SHA-256 hashes before extracting only the BLE SW Update Tool 1.3.8 command-line runtime. It checks the CLI version and caches the runtime in `%LOCALAPPDATA%\sd-programmer\BleUpdate-1.3.8`. **Help → BLE Programmer Info** shows the active path. The [TI CC Debugger](https://www.ti.com/tool/CC-DEBUGGER) and its Windows driver are separate hardware requirements.
+
+To prepare the updater without opening the wizard or talking to a device, run `python ble_tool.py`. It waits up to three minutes for a browser download. Press **Ctrl+C** to cancel or supply a saved installer directly.
 
 ```powershell
 python ble_tool.py --sdk "$HOME\Downloads\Bluegiga-ble-1.5.0-137.exe"
 ```
 
-The first extraction still downloads innoextract. After setup, the cached CLI works offline. The programmer invokes `list`, `get`, then `update` with the selected firmware. The setup checks do not establish that an image is compatible with your hardware.
+The cached CLI works offline. The programmer invokes `list`, `get`, then `update` with the selected firmware. The setup checks do not establish that an image is compatible with your hardware.
 
 ## MCU serial adapter
 

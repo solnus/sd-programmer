@@ -285,7 +285,7 @@ It allows the user to select the serial port on which they've connected the Smar
         msg = '''
 Select a prebuilt SmartDrive .fw file with Ctrl+B. The BLE step uses the CC Debugger and its Windows driver. It reads the module information and then writes the selected firmware automatically.
 
-The programmer uses an installed BLE SW Update Tool when available. Otherwise it downloads the Silicon Labs SDK and extracts just the updater. If sign-in is required, save the installer in your browser and select it when prompted.
+The programmer checks for the BLE SW Update Tool and a saved SDK installer first. If needed, it opens the Silicon Labs download in your default browser. Setup detects and verifies the downloaded installer automatically. Use Choose file if you save it elsewhere.
 
 BLE updater
 {}
