@@ -36,6 +36,53 @@ python ble_tool.py --sdk "$HOME\Downloads\Bluegiga-ble-1.5.0-137.exe"
 
 The cached CLI works offline. The programmer invokes `list`, `get`, then `update` with the selected firmware. The setup checks do not establish that an image is compatible with your hardware.
 
+## Back up a BLE113-A-M256K
+
+Run [ble_backup.py](ble_backup.py) **before** programming to preserve the existing
+radio flash. The standalone reader resets the radio, which interrupts Bluetooth.
+It issues no erase or flash programming commands. Keep the wizard closed.
+
+1. On 64-bit Windows, prepare the [BLE updater](#ble-updater) with
+   `python ble_tool.py`. Install the [TI CC Debugger driver](https://www.ti.com/tool/CC-DEBUGGER).
+   The reader uses the exact Bluegiga 1.3.8 CLI from that SDK, its embedded runtime
+   and the .NET Framework 4 compiler. No separate Python 2 or SmartRF installation
+   is needed.
+2. Secure the unoccupied drive and isolate the motor. With the board off and
+   USB disconnected, verify the radio model and the
+   [Rev C harness](https://github.com/solnus/SmartDrive-MX2-Control-Board/blob/main/firmware/programming/HARNESS.md).
+   Leave the USB serial adapter disconnected. Use the board's own supply.
+   CC pin 2 senses target voltage. Leave CC pin 9 isolated.
+3. Connect one CC Debugger, power the board, wait for startup, then press
+   **RESET on the debugger**. Continue only on solid green.
+   [TI's LED guide](https://www.ti.com/lit/ug/swru197h/swru197h.pdf#page=13)
+   explains a red light. Close other programs using the debugger.
+4. From the checkout, run the command below. Keep power steady until it exits.
+
+```powershell
+python ble_backup.py
+```
+
+The command checks the model and identity, reads the CC2541's 128 pages twice in
+one connection, compares every byte, then rechecks the identity. A locked chip,
+wrong size, missing identity or mismatch stops the backup. A verified capture
+appears in a new timestamped folder under `%LOCALAPPDATA%\SmartDrive\Backups`.
+Use `--output "D:\Private\Backups"` to select another parent outside this checkout.
+
+**Keep the entire folder private.** `ble-flash.bin` holds 262,144 raw bytes,
+including device-specific data. `ble-identity.txt` includes the address, serial
+and license. `SHA256SUMS` covers both files. Pass the printed folder path to
+verify those files offline, even without a debugger or SDK.
+
+```powershell
+python ble_backup.py --verify "D:\Private\Backups\BLE113-YYYYMMDD-HHMMSS-ffffff"
+```
+
+This captures main radio flash only. The separate chip information page,
+LPC2148 firmware and external EEPROM are outside the capture. The raw file
+cannot be selected as a Bluegiga `.fw` update. Restoration is untested.
+When finished, power off and disconnect USB before removing the harness
+and restoring the original BMS lead and run switches.
+
 ## MCU serial adapter
 
 Use the [Adafruit 954](https://www.digikey.com/en/products/detail/adafruit-industries-llc/954/7064488) for a new harness. Its individual leads splice directly to a verified board pigtail. The [FTDI TTL-232R-3V3](https://ftdichip.com/products/ttl-232r-3v3/) in the [original cable photo](images/cable.jpg) also works with this fork. Both use 3.3 V UART logic. The CC Debugger handles the BLE radio separately.

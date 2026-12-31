@@ -6,6 +6,11 @@ __pycache__/
 # Keep the proprietary BLE runtime out of the public fork.
 /exes/BleUpdate/
 
+# Radio backups include the module address, license and private storage.
+BLE113-*/
+ble-flash.bin
+ble-identity.txt
+
 # C extensions
 *.so
 
