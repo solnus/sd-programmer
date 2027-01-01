@@ -1,7 +1,9 @@
 # SD Programmer
 
-This repository contains the code for uploading bootloader and
-firmware to a MX2+ system.
+All SmartDrive MX2 and MX2+ control boards use the same
+[wired programming procedure](https://github.com/solnus/SmartDrive-MX2-Control-Board/blob/main/firmware/programming/README.md).
+Use the USB serial adapter for the MCU bootloader and application, and the
+TI CC Debugger for the BLE radio. Connect one USB tool at a time.
 
 ## Run on Windows
 
@@ -49,7 +51,7 @@ It issues no erase or flash programming commands. Keep the wizard closed.
    is needed.
 2. Secure the unoccupied drive and isolate the motor. With the board off and
    USB disconnected, verify the radio model and the
-   [Rev C harness](https://github.com/solnus/SmartDrive-MX2-Control-Board/blob/main/firmware/programming/HARNESS.md).
+   [U$14 harness wiring](https://github.com/solnus/SmartDrive-MX2-Control-Board/blob/main/firmware/programming/HARNESS.md#harness-wiring-diagram).
    Leave the USB serial adapter disconnected. Use the board's own supply.
    CC pin 2 senses target voltage. Leave CC pin 9 isolated.
 3. Connect one CC Debugger, power the board, wait for startup, then press
