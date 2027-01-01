@@ -16,7 +16,8 @@ from smartdrive import SmartDrive
 
 
 def port(device, vid=None, pid=None, description=None, serial_number=None):
-    info = ListPortInfo(device)
+    # Checking whether a synthetic COM name is a link can block on a real Windows port.
+    info = ListPortInfo(device, skip_link_detection=True)
     info.vid, info.pid = vid, pid
     info.description = description
     info.serial_number = serial_number

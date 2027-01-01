@@ -1,0 +1,4 @@
+# Preserve the exact published images on every checkout.
+SmartDriveBluetooth.2.0.fw binary
+SmartDriveMCU.3.3.ota binary
+ota-bootloader.hex -text

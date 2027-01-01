@@ -5,6 +5,41 @@ All SmartDrive MX2 and MX2+ control boards use the same
 Use the USB serial adapter for the MCU bootloader and application, and the
 TI CC Debugger for the BLE radio. Connect one USB tool at a time.
 
+## Wired service commands
+
+Use the [step-by-step guide and S3 diagrams](https://github.com/solnus/SmartDrive-MX2-Control-Board/blob/main/firmware/programming/README.md) with [service.cmd](service.cmd) on Windows. These commands stop after each step. Keep the wizard closed.
+
+Run `.\service.cmd setup` to prepare the Python environment, the Bluegiga 1.3.8 updater and the bundled files. This step opens no hardware. Each write checks its file against the pinned SHA-256 in [service.py](service.py).
+
+| Image | Command | Automatic checkpoint |
+| --- | --- | --- |
+| [BLE 2.0 programmer image](firmwares/SmartDriveBluetooth.2.0.fw) | `.\service.cmd flash-ble $job` | Matching radio identity and readback of all 49 firmware pages |
+| [MCU bootloader 1.0](firmwares/ota-bootloader.hex) | `.\service.cmd flash-loader $job` | **Erases MCU user flash.** Requires lpc21isp verification before returning success |
+| [MCU 3.3 application](firmwares/SmartDriveMCU.3.3.ota) | `.\service.cmd flash-mcu $job` | Loader Ready, payload length, both checksums and version 3.3 after restart |
+
+The [control board build](https://github.com/solnus/SmartDrive-MX2-Control-Board/blob/main/BUILD.md) reproduces these files with `python build.py reference ble-fw`. The wired BLE file packages the verified 2.0 update with the 1.6 loader and hardware defaults. It contains no unit-specific backup. Older firmware remains available for the original wizard.
+
+### Backups and verification
+
+The guide creates a timestamp with `$job = Get-Date -Format yyyyMMdd-HHmmss`. Keep the same ID, board, adapter and USB port for the whole procedure. The commands require one recognized serial adapter for MCU steps. They can identify the adapter but cannot detect a board swap on the same cable.
+
+1. `.\service.cmd backup-mcu $job` reads the LPC2148 into a **new** folder, checks the ROM's transfer checksums and repeats sample reads. [mcu_backup.py](mcu_backup.py) uses a [temporary RAM program](mcu_vectors.s) to read the reset vectors hidden by the ROM. It checks three reads, overlap and the vector checksum. It never programs or erases flash. Power off after success to exit the reader.
+2. `.\service.cmd backup-ble $job` runs the [BLE reader](#back-up-a-ble113-a-m256k) and keeps its verified result under `ble-before`. The BLE write saves a separate readback under `ble-after` and compares pages 0–47 and 126 with the decoded programmer image. Both original backups must verify before the first write.
+
+Keep `%LOCALAPPDATA%\SmartDrive\Backups\<job>` private. The MCU image is `mcu\mcu-flash.bin` (500 KiB). The original ROM read, vector sample and checksums stay alongside it. The external EEPROM is outside this backup. Restoring the dumps is untested.
+
+### MCU transfer diagnostics
+
+The [ROM ISP protocol](https://www.nxp.com/docs/en/user-guide/UM10139.pdf#page=305) uses 38,400 baud. The service loader uses 115,200 baud on UART0. The application sender waits for Ready, sends the original header first and keeps the port open through reset. A timeout can occur during copying. Leave power on until the board finishes and investigate before attempting another write.
+
+| MCU 3.3 phase | Expected reply in hex |
+| --- | --- |
+| Ready | `FE 02 0D 00 FF EF` |
+| Calculated checksum, header checksum and payload length | `FF 3F 5D D9 FF 3F 5D D9 00 01 BC A4` |
+| Installed and staged versions after restart | `33 33` |
+
+Run `.\run.cmd --test` for offline tests with simulated devices.
+
 ## Run on Windows
 
 Install [Python 3.12](https://www.python.org/downloads/windows/) with the `python` command on PATH. From PowerShell, run

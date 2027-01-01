@@ -9,6 +9,7 @@ if not exist "%PYTHON%" (
 if errorlevel 1 (
     "%PYTHON%" -m pip install --only-binary=:all: pyserial==3.5 PyQt5==5.15.11 || exit /b 1
 )
+if /i "%~1"=="--setup" exit /b 0
 if /i "%~1"=="--test" (
     "%PYTHON%" -m unittest discover -s tests
 ) else (
