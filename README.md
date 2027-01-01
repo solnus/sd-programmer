@@ -17,7 +17,9 @@ Run `.\service.cmd setup` to prepare the Python environment, the Bluegiga 1.3.8 
 | [MCU bootloader 1.0](firmwares/ota-bootloader.hex) | `.\service.cmd flash-loader $job` | **Erases MCU user flash.** Requires lpc21isp verification before returning success |
 | [MCU 3.3 application](firmwares/SmartDriveMCU.3.3.ota) | `.\service.cmd flash-mcu $job` | Loader Ready, payload length, both checksums and version 3.3 after restart |
 
-The [control board build](https://github.com/solnus/SmartDrive-MX2-Control-Board/blob/main/BUILD.md) reproduces these files with `python build.py reference ble-fw`. The wired BLE file packages the verified 2.0 update with the 1.6 loader and hardware defaults. It contains no unit-specific backup. Older firmware remains available for the original wizard.
+The [control board build](https://github.com/solnus/SmartDrive-MX2-Control-Board/blob/main/BUILD.md) reproduces these files with `python build.py reference ble-fw`. The BLE 2.0 update preserves the radio bootloader and hardware defaults from the BLE 1.6 programmer image. The radio bootloader’s version is unknown. The separate `ota-bootloader.hex` file contains MCU bootloader 1.0 for the LPC2148.
+
+The wired BLE image contains no unit-specific backup. Older firmware remains available for the original wizard.
 
 ### Backups and verification
 
